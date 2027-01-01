@@ -1,0 +1,9 @@
+<uses-permission android:name="android.permission.INTERNET"/>
+<application android:usesCleartextTraffic="true">
+  <service android:name=".BhaiListener" android:exported="true"
+    android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+    <intent-filter>
+      <action android:name="android.service.notification.NotificationListenerService"/>
+    </intent-filter>
+  </service>
+</application>

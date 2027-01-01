@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>B.H.A.I.</title>
+<style>body{background:#111;color:#eee;font:16px sans-serif;max-width:700px;margin:auto;padding:16px}
+input,button{padding:10px;margin:4px;border-radius:6px}#q{width:70%}pre{white-space:pre-wrap}</style>
+<h2>B.H.A.I.</h2><button id="sug">Suggestions</button><button id="me">What you know</button><button id="forget">Reset learning</button><div id="log"></div><input id="q" placeholder="Ask..."><button id="send">Send</button>
+<script>
+let token = "";
+async function post(url, data){
+  const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Token":token},
+    body:JSON.stringify(data)});
+  return r.json();
+}
+function show(text){
+  const p=document.createElement("pre"); p.textContent=text; log.appendChild(p);
+  for(const m of text.matchAll(/WAITING_APPROVAL (\w+)/g))
+    for(const ok of [true,false]){
+      const b=document.createElement("button"); b.textContent=ok?"Approve":"Reject";
+      b.onclick=async()=>show((await post("/approve",{id:m[1],ok})).reply);
+      log.appendChild(b);
+    }
+}
+async function login(){
+  const r = await post("/login",{password:prompt("Password (first time: create one, 8+ characters)")});
+  token = r.token || ""; if(!token) show(r.detail || "Login failed");
+}
+send.onclick=async()=>{const t=q.value; q.value=""; show("You: "+t);
+  show("BHAI: "+(await post("/chat",{text:t})).reply);};
+q.onkeydown=e=>{if(e.key==="Enter")send.onclick()};
+async function get(url){return (await fetch(url,{headers:{"X-Token":token}})).json();}
+sug.onclick=async()=>{for(const s of (await get("/suggestions")).items||[]){
+  show(s.kind+": "+s.title);
+  for(const liked of [true,false]){const b=document.createElement("button");
+    b.textContent=liked?"Like":"Dismiss";
+    b.onclick=()=>post("/feedback",{kind:s.kind,title:s.title,liked});log.appendChild(b);}}};
+me.onclick=async()=>show(JSON.stringify(await get("/profile"),null,1));
+forget.onclick=async()=>{await post("/forget",{});show("Learning data deleted.");};
+login();
+</script>

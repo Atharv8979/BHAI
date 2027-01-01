@@ -1,0 +1,25 @@
+ollama
+chromadb
+fastapi
+uvicorn
+watchdog
+psutil
+pywin32; sys_platform == "win32"
+pypdf
+python-docx
+openpyxl
+python-pptx
+pytesseract
+pillow
+argon2-cffi
+cryptography
+feedparser
+apscheduler
+winotify; sys_platform == "win32"
+openwakeword
+faster-whisper
+sounddevice
+numpy
+pyttsx3
+pytest
+pyinstaller

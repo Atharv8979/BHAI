@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Build
+build/
+dist/
+*.spec
+
+# BHAI local data (should never be committed)
+BHAI_data/
+vault.json
+*.db
+chroma/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Secrets
+.env
+*.pem
+
+# Extracted PDF text
+BHAI_Build_Guide_extracted.txt
+
