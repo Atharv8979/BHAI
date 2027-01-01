@@ -2,7 +2,7 @@ import json
 import sqlite3
 import time
 
-from config import DB_PATH
+import config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, source TEXT, key TEXT,
@@ -21,7 +21,8 @@ args_json TEXT, tier INTEGER, result TEXT);
 
 
 def connect():
-    con = sqlite3.connect(DB_PATH, timeout=10)
+    config.BASE.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(config.DB_PATH, timeout=10)
     con.executescript(SCHEMA)
     return con
 

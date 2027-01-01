@@ -1,12 +1,11 @@
 import time
 
-import psutil
-
 from config import EXCLUDE_TITLES, OBSERVE
 from core import db
 
 
 def active_window():
+    import psutil
     import win32gui
     import win32process
 
