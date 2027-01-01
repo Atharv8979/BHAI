@@ -7,6 +7,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from bhai_server import app
 from data import indexer, mail_sync
 from learning import observer, profile_engine, recommender, reminder
+from core import settings
 
 jobs = BackgroundScheduler()
 jobs.add_job(profile_engine.learn, "interval", minutes=10)
@@ -23,6 +24,9 @@ if os.environ.get("BHAI_MAIL_USER"):
     )
 
 if __name__ == "__main__":
+    # Ensure data dir exists; load settings (will be empty until onboarded)
+    settings.BASE.mkdir(parents=True, exist_ok=True)
+    # If not onboarded, observer and indexing start but are harmless until consent
     threading.Thread(target=observer.watch, daemon=True).start()
     threading.Thread(target=indexer.index_all, daemon=True).start()
     jobs.start()

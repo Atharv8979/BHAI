@@ -6,7 +6,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from core import agent, db, safety, vault
+from core import agent, db, safety, vault, settings
 from learning import profile_engine, recommender
 
 app = FastAPI()
@@ -96,3 +96,72 @@ def forget(x_token: str = Header("")):
 def approve(d: Approval, x_token: str = Header("")):
     check(x_token)
     return {"reply": str(safety.decide(d.id, d.ok))}
+
+
+# ── Onboarding & consent ──────────────────────────────────────────
+
+class Onboard(BaseModel):
+    name: str
+    goals: str
+    interests: list[str]
+    watch_folders: list[str]
+
+
+class Consent(BaseModel):
+    observe: bool
+    web_enabled: bool
+
+
+@app.post("/onboard")
+def onboard(d: Onboard, x_token: str = Header("")):
+    check(x_token)
+    settings.update(
+        {
+            "name": d.name,
+            "goals": d.goals,
+            "interests": d.interests,
+            "watch_folders": d.watch_folders,
+        }
+    )
+    # seed interests into profile engine
+    for word in (d.interests or []):
+        if len(word) > 4 and word.isalpha():
+            profile_engine.update("topic", word, 2)
+    return {"ok": True}
+
+
+@app.post("/consent")
+def consent(d: Consent, x_token: str = Header("")):
+    check(x_token)
+    settings.update({"observe": d.observe, "web_enabled": d.web_enabled})
+    return {"ok": True}
+
+
+# ── Delete all data ──────────────────────────────────────────────
+
+@app.post("/reset")
+def reset(x_token: str = Header("")):
+    check(x_token)
+    # delete DB + vault + chroma + settings
+    for table in ("events", "pref_scores", "tasks", "mail", "audit_log"):
+        db.run(f"DELETE FROM {table}")
+    import shutil, pathlib
+    data_dir = pathlib.Path.home() / "BHAI_data"
+    if data_dir.exists():
+        shutil.rmtree(data_dir)
+    # reset in-memory
+    for table in ("events", "pref_scores"):
+        db.run(f"DELETE FROM {table}")
+    history.clear()
+    settings.save(
+        {
+            "name": "",
+            "goals": "",
+            "interests": [],
+            "watch_folders": [],
+            "observe": False,
+            "web_enabled": False,
+            "onboarded": False,
+        }
+    )
+    return {"ok": True}
