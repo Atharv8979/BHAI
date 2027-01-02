@@ -1,4 +1,4 @@
-"""Vetted playbook: only these exact commands can ever run."""
+"""Vetted playbook: only these exact commands can ever run (tier 3)."""
 
 import subprocess
 
@@ -10,6 +10,12 @@ PLAYBOOK = {
         "-NoProfile",
         "-Command",
         "Stop-Process -Name explorer -Force",
+    ],
+    "clear_temp": [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        "Remove-Item -Path $env:TEMP\\* -Recurse -Force -ErrorAction SilentlyContinue",
     ],
 }
 

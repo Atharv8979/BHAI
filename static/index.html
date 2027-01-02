@@ -1,144 +1,213 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>B.H.A.I.</title>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>B.H.A.I. · Bridge for Home, Automation & Intelligence</title>
 <style>
-body{background:#111;color:#eee;font:16px sans-serif;max-width:700px;margin:auto;padding:16px}
-input,button{padding:10px;margin:4px;border-radius:6px}#q{width:70%}pre{white-space:pre-wrap}
-#onboard-page, #consent-page{display:none;margin-top:24px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center}
-.modal-content{background:#222;padding:32px;border-radius:8px;max-width:500px;width:90%}
-</style>
-<h2>B.H.A.I.</h2>
+:root{color-scheme:dark}
+body{background:#101319;color:#e6e9ef;font:15px/1.5 "Segoe UI",sans-serif;max-width:860px;margin:auto;padding:18px}
+h2,h3{margin:6px 0 12px}h2 span{font-weight:400;font-size:13px;color:#8b95a7;display:block}
+button,input,textarea,select{padding:9px 12px;margin:4px;border-radius:7px;border:1px solid #343c4d;background:#1b2130;color:#e6e9ef;font:inherit}
+button{cursor:pointer;background:#2a5cff;border-color:#2a5cff}
+button.sec{background:#1b2130;border-color:#343c4d}
+button.danger{background:#5b2230;border-color:#7c2d40}
+pre{white-space:pre-wrap;background:#171c27;border:1px solid #2a3140;border-radius:8px;padding:10px;margin:8px 0}
+label{display:block;margin:8px 0}
+.muted{color:#8b95a7;font-size:12px}
+#log{max-height:50vh;overflow:auto}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;border-bottom:1px solid #2a3140;padding-bottom:10px}
+.card{background:#171c27;border:1px solid #2a3140;border-radius:8px;padding:10px;margin:8px 0}
+.page{display:none}.page.active{display:block}
+#q{width:calc(100% - 100px)}
+input[type=checkbox]{width:auto}
+</style></head><body>
 
-<!-- Onboarding page -->
-<div id="onboard-page">
-  <h3>Welcome!</h3>
-  <p>Tell us about yourself so B.H.A.I. can help better.</p>
+<h2>B.H.A.I.<span>Bridge for Home, Automation &amp; Intelligence</span></h2>
+<nav>
+  <button id="tab-chat" class="sec">Chat</button>
+  <button id="tab-suggest" class="sec">Suggestions</button>
+  <button id="tab-profile" class="sec">What B.H.A.I. knows</button>
+  <button id="tab-alerts" class="sec">Alerts &amp; Digest</button>
+  <button id="tab-settings" class="sec">Settings</button>
+  <button id="pause-btn" class="sec">Pause observing</button>
+</nav>
+
+<div id="page-onboard" class="page active">
+  <h3>Welcome</h3>
+  <p>Tell B.H.A.I. about yourself. Everything stays on this PC.</p>
   <form id="onboard-form">
-    <div><label>Name: <input type="text" name="name" required></label></div>
-    <div><label>Goals: <input type="text" name="goals" required></label></div>
-    <div><label>Interests (comma-separated): <input type="text" name="interests"></label></div>
-    <div><label>Folders to watch (one per line, e.g. Documents Pictures): <textarea name="watch_folders" rows="3"></textarea></label></div>
+    <label>Name <input name="name" placeholder="Your name"></label>
+    <label>Role <input name="role" placeholder="Student, developer, ..."></label>
+    <label>Goals <input name="goals" placeholder="Exam prep, stay on top of mail, ..."></label>
+    <label>Interests (comma separated) <input name="interests" placeholder="AI, music, cricket"></label>
+    <label>Active hours <input name="active_hours" value="09:00-18:00"></label>
+    <label>Favour goals over habits? <input type="range" name="goal_weight" min="0" max="1" step="0.1" value="0.5"></label>
+    <label>Folders to watch (one per line) <textarea name="watch_folders" rows="3" placeholder="C:\Users\you\Documents"></textarea></label>
     <button type="submit">Continue to consent</button>
   </form>
 </div>
 
-<!-- Consent page -->
-<div id="consent-page">
-  <h3>Consent & Preferences</h3>
-  <p>Choose which features to enable.</p>
+<div id="page-consent" class="page">
+  <h3>Consent &amp; Privacy</h3>
+  <p>Every source is off until you switch it on. No keystrokes, no screenshots.</p>
   <form id="consent-form">
-    <label>
-      <input type="checkbox" name="observe" id="observe" /> Allow window observation (learns your apps/interests)
-      <span class="muted">(off by default; no keylogging or screenshots)</span>
-    </label><br>
-    <label>
-      <input type="checkbox" name="web_enabled" id="web_enabled" /> Enable web search & YouTube
-      <span class="muted">(opens browser; requires conscious opt-in)</span>
-    </label><br>
+    <label><input type="checkbox" name="observe"> Window &amp; app observation</label>
+    <label><input type="checkbox" name="web_enabled"> Web search &amp; YouTube</label>
+    <label><input type="checkbox" name="mail_enabled"> Mail sync (needs app password in env)</label>
+    <label><input type="checkbox" name="phone_enabled"> Android phone bridge</label>
+    <label>Excluded window words (one per line) <textarea name="excluded_titles" rows="3" placeholder="bank&#10;password&#10;health"></textarea></label>
     <button type="submit">Finish setup</button>
   </form>
-  <button id="reset-btn" style="margin-top:12px;">Reset all data</button>
 </div>
 
-<!-- Chat UI (shown after login) -->
-<div id="chat-ui" style="display:none;margin-top:24px;">
-  <button id="sug">Suggestions</button><button id="me">What you know</button><button id="forget">Reset learning</button><div id="log"></div>
-  <input id="q" placeholder="Ask...">
+<div id="page-chat" class="page">
+  <div id="log"></div>
+  <input id="q" placeholder="Ask B.H.A.I. anything about your PC...">
   <button id="send">Send</button>
+</div>
+
+<div id="page-suggest" class="page"><div id="suggestions"></div></div>
+<div id="page-profile" class="page"><div id="profile"></div></div>
+<div id="page-alerts" class="page">
+  <button id="digest-btn" class="sec">Build daily digest</button>
+  <div id="digest"></div><div id="alerts"></div>
+</div>
+<div id="page-settings" class="page">
+  <div id="settings"></div>
+  <button id="reset-btn" class="danger">Delete all my data</button>
 </div>
 
 <script>
 let token = "";
-async function post(url, data){
-  const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","X-Token":token},body:JSON.stringify(data)});
+const $ = id => document.getElementById(id);
+function page(name){
+  document.querySelectorAll(".page").forEach(e=>e.classList.remove("active"));
+  $("page-"+name).classList.add("active");
+}
+async function api(method, url, data){
+  const r = await fetch(url,{method,headers:{"Content-Type":"application/json","X-Token":token},
+    body: data===undefined?undefined:JSON.stringify(data)});
   return r.json();
 }
-function show(text){
-  const p=document.createElement("pre"); p.textContent=text; log.appendChild(p);
-  for(const m of text.matchAll(/WAITING_APPROVAL (\w+)/g))
+const post = (u,d)=>api("POST",u,d), get = u=>api("GET",u);
+function show(text, container){
+  const target = container || $("log");
+  const p=document.createElement("pre"); p.textContent=typeof text==="string"?text:JSON.stringify(text,null,2);
+  target.appendChild(p);
+  for(const m of String(text).matchAll(/WAITING_APPROVAL (\w+)/g))
     for(const ok of [true,false]){
       const b=document.createElement("button"); b.textContent=ok?"Approve":"Reject";
-      b.onclick=async()=>show((await post("/approve",{id:m[1],ok})).reply);
-      log.appendChild(b);
+      b.className=ok?"":"danger";
+      b.onclick=async()=>show((await post("/approve",{id:m[1],ok})).reply, container);
+      target.appendChild(b);
     }
+  return p;
 }
+function lines(text){
+  return String(text||"").split("\n").map(s=>s.trim()).filter(Boolean);
+}
+
 async function login(){
   const r = await post("/login",{password:prompt("Password (first time: create one, 8+ characters)")});
-  token = r.token || ""; if(!token) show(r.detail || "Login failed");
-}
-send.onclick=async()=>{const t=q.value; q.value=""; show("You: "+t);
-  show("BHAI: "+(await post("/chat",{text:t})).reply);};
-q.onkeydown=e=>{if(e.key==="Enter")send.onclick()};
-async function get(url){return (await fetch(url,{headers:{"X-Token":token}})).json();}
-sug.onclick=async()=>{for(const s of (await get("/suggestions")).items||[]){
-  show(s.kind+": "+s.title);
-  for(const liked of [true,false]){const b=document.createElement("button");
-    b.textContent=liked?"Like":"Dismiss";
-    b.onclick=()=>post("/feedback",{kind:s.kind,title:s.title,liked});log.appendChild(b);}}};
-me.onclick=async()=>show(JSON.stringify(await get("/profile"),null,1));
-forget.onclick=async()=>{await post("/forget",{});show("Learning data deleted.");};
-
-async function showPage(id){document.querySelectorAll("#onboard-page,#consent-page,#chat-ui").forEach(e=>e.style.display="none");
-  document.getElementById(id).style.display="block";}
-
-async function start(){
-  const r = await post("/login",{password:prompt("Password (first time: create one, 8+ characters)")});
-  token = r.token || ""; if(!token) show(r.detail || "Login failed");
-  // after login, check if onboarded via /profile or a flag
-  const prof = await get("/profile");
-  if(!prof.apps || Object.keys(prof.apps).length===0){
-    show("Welcome! Let's set you up.");
-    showPage("onboard-page");
-  } else {
-    showPage("consent-page");
-  }
+  token = r.token || "";
+  if(!token){ alert(r.detail || "Login failed"); return false; }
+  const s = await get("/settings");
+  page(s.onboarded ? "chat" : "onboard");
+  return true;
 }
 
-send.onclick=async()=>{const t=q.value; q.value=""; show("You: "+t);
-  show("BHAI: "+(await post("/chat",{text:t})).reply);};
+$("send").onclick = async ()=>{
+  const t=$("q").value; $("q").value=""; show("You: "+t);
+  show("BHAI: "+(await post("/chat",{text:t})).reply);
+};
+$("q").onkeydown = e=>{ if(e.key==="Enter") $("send").onclick(); };
 
-// --- Onboarding ---
-const onboardForm = document.getElementById("onboard-form");
-onboardForm.onsubmit = async e=>{
-  e.preventDefault();
-  const form = e.target;
-  const formData = {
-    name: form.name.value,
-    goals: form.goals.value,
-    interests: (form.interests.value || "").split(",").map(s=>s.trim()).filter(s=>s.length>0),
-    watch_folders: (form.watch_folders.value || "").split("\n").map(s=>s.trim()).filter(s=>s.length>0),
-  };
-  const resp = await post("/onboard", formData);
-  if(resp.ok){
-    showPage("consent-page");
-  } else {
-    show("Onboarding failed: " + (resp.detail||resp));
-  }
+for(const t of ["chat","suggest","profile","alerts","settings"])
+  $("tab-"+t).onclick = ()=>{ page(t); if(t==="suggest") loadSuggest(); if(t==="profile") loadProfile();
+    if(t==="alerts") loadAlerts(); if(t==="settings") loadSettings(); };
+
+$("pause-btn").onclick = async ()=>{
+  const s=await get("/settings");
+  const r=await post("/pause", !s.observe);
+  $("pause-btn").textContent = r.paused ? "Resume observing" : "Pause observing";
 };
 
-// --- Consent ---
-const consentForm = document.getElementById("consent-form");
-consentForm.onsubmit = async e=>{
-  e.preventDefault();
-  await post("/consent",{
-    observe: document.getElementById("observe").checked,
-    web_enabled: document.getElementById("web_enabled").checked,
+$("onboard-form").onsubmit = async e=>{
+  e.preventDefault(); const f=e.target;
+  await post("/onboard",{
+    name:f.name.value, role:f.role.value, goals:f.goals.value,
+    interests:lines(f.interests.value.replace(/,/g,"\n")),
+    active_hours:f.active_hours.value, goal_weight:parseFloat(f.goal_weight.value),
+    watch_folders:lines(f.watch_folders.value)
   });
-  showPage("chat-ui");
-  show("Setup complete. You can now chat with B.H.A.I.");
+  page("consent");
 };
 
-// --- Reset ---
-document.getElementById("reset-btn").onclick = async ()=>{
-  if(confirm("Reset ALL B.H.A.I. data? This cannot be undone.")){
-    const resp = await post("/reset");
-    if(resp.ok){
-      show("All data reset.");
-      showPage("onboard-page"); // go back to start
-    } else {
-      show("Reset failed.");
+$("consent-form").onsubmit = async e=>{
+  e.preventDefault(); const f=e.target;
+  await post("/consent",{
+    observe:f.observe.checked, web_enabled:f.web_enabled.checked,
+    mail_enabled:f.mail_enabled.checked, phone_enabled:f.phone_enabled.checked,
+    excluded_titles:lines(f.excluded_titles.value)
+  });
+  $("pause-btn").textContent = f.observe.checked ? "Pause observing" : "Resume observing";
+  page("chat");
+  show("Setup done. Ask B.H.A.I. something.");
+};
+
+async function loadSuggest(){
+  const box=$("suggestions"); box.innerHTML="";
+  const items=(await get("/suggestions")).items||[];
+  if(!items.length) box.innerHTML="<pre>No suggestions yet.</pre>";
+  for(const s of items){
+    const card=document.createElement("div"); card.className="card";
+    const p=document.createElement("pre"); p.textContent=s.kind+": "+s.title; card.appendChild(p);
+    for(const [label,fn] of [
+      ["Like",()=>post("/feedback",{kind:s.kind,title:s.title,liked:true})],
+      ["Dismiss",()=>post("/feedback",{kind:s.kind,title:s.title,liked:false})],
+      ["Snooze",()=>post("/snooze",{title:s.title,minutes:60})],
+      ["Why this?",()=>get("/why?title="+encodeURIComponent(s.title))]
+    ]){
+      const b=document.createElement("button"); b.className="sec"; b.textContent=label;
+      b.onclick=async()=>show(await fn(),box); card.appendChild(b);
+    }
+    box.appendChild(card);
+  }
+}
+
+async function loadProfile(){
+  $("profile").innerHTML="";
+  const d=await get("/profile");
+  show(d.progress, $("profile"));
+  for(const [cat,rows] of [["topic",d.interests],["app",d.apps],["sender",d.senders]]){
+    for(const [item,score] of (rows||[])){
+      const card=document.createElement("div"); card.className="card";
+      card.innerHTML="<pre>"+cat+": "+item+" ("+Number(score).toFixed(2)+")</pre>";
+      const edit=document.createElement("button"); edit.className="sec"; edit.textContent="Adjust";
+      edit.onclick=async()=>{const v=parseFloat(prompt("New score for "+item, String(score))||"0");
+        await post("/profile/edit",{category:cat,item,score:v}); loadProfile();};
+      const del=document.createElement("button"); del.className="danger"; del.textContent="Forget";
+      del.onclick=async()=>{await post("/profile/delete",{category:cat,item}); loadProfile();};
+      card.append(edit,del); $("profile").appendChild(card);
     }
   }
+}
+
+async function loadAlerts(){
+  $("alerts").innerHTML="";
+  const a=(await get("/alerts")).items||[];
+  show(a.length?a.map(r=>[r[2],r[3],r[4],r[5]].join(" | ")).join("\n"):"No alerts yet.", $("alerts"));
+}
+$("digest-btn").onclick=async()=>show((await get("/digest")).text, $("digest"));
+
+async function loadSettings(){
+  $("settings").innerHTML="";
+  show(await get("/settings"), $("settings"));
+}
+$("reset-btn").onclick=async()=>{
+  if(confirm("Delete ALL B.H.A.I. data? This cannot be undone.")){
+    await post("/reset",{}); page("onboard"); alert("All data deleted.");
+  }
 };
 
-</script>
+login();
+</script></body></html>

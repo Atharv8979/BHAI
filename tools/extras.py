@@ -1,28 +1,10 @@
-import webbrowser
-from urllib.parse import quote_plus
-
-from config import BASE, WEB_ENABLED
+import config
+from tools.web_tools import enabled, web_search, youtube
 
 
 def _new_path(name, ext):
-    safe = "".join(c for c in name if c.isalnum() or c in " _-") or "file"
-    return BASE / f"{safe}{ext}"
-
-
-def web_search(query: str):
-    """Open a Google search in the browser."""
-    if not WEB_ENABLED:
-        return "Web tools are switched off."
-    webbrowser.open("https://www.google.com/search?q=" + quote_plus(query))
-    return "Opened search."
-
-
-def youtube(query: str):
-    """Open a YouTube search for songs or videos."""
-    if not WEB_ENABLED:
-        return "Web tools are switched off."
-    webbrowser.open("https://www.youtube.com/results?search_query=" + quote_plus(query))
-    return "Opened YouTube."
+    safe = "".join(c for c in str(name) if c.isalnum() or c in " _-").strip() or "file"
+    return config.BASE / f"{safe}{ext}"
 
 
 def create_word(filename: str, text: str):
@@ -33,7 +15,7 @@ def create_word(filename: str, text: str):
     if path.exists():
         return "That file already exists."
     doc = Document()
-    for line in text.split("\n"):
+    for line in (text or "").split("\n"):
         doc.add_paragraph(line)
     doc.save(path)
     return f"Saved {path}"

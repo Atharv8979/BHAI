@@ -3,7 +3,7 @@ import imaplib
 from email.header import decode_header, make_header
 
 from core import db
-from learning.reminder import extract_task
+from learning import profile_engine, task_engine
 
 
 def body_of(msg):
@@ -22,17 +22,25 @@ def sync(user, app_password, host="imap.gmail.com", limit=30):
     box.login(user, app_password)
     box.select("INBOX", readonly=True)  # never changes your mailbox
     ids = box.search(None, "ALL")[1][0].split()[-limit:]
+    count = 0
     for i in ids:
         msg = email.message_from_bytes(box.fetch(i, "(BODY.PEEK[])")[1][0][1])
         mid = msg.get("Message-ID") or f"{msg.get('Date')}{msg.get('Subject')}"
         if db.run("SELECT 1 FROM mail WHERE id=?", (mid,)):
             continue
         subject = str(make_header(decode_header(msg.get("Subject", ""))))
+        sender = msg.get("From", "")
+        date = msg.get("Date", "")
         body = body_of(msg)
+        urgency, due = task_engine.rule_urgency(subject, body, sender)
         db.run(
-            "INSERT INTO mail VALUES(?,?,?,?,?)",
-            (mid, msg.get("From", ""), subject, msg.get("Date", ""), body),
+            "INSERT INTO mail(id,account,folder,sender,subject,date,body,body_ref,urgency)"
+            " VALUES(?,?,?,?,?,?,?,?,?)",
+            (mid, user, "INBOX", sender, subject, date, body, mid, urgency),
         )
         db.run("INSERT INTO chunks VALUES(?,?)", ("mail: " + subject, body[:3000]))
-        extract_task(mid, subject, body)
+        profile_engine.record_sender(sender)
+        task_engine.extract_task(mid, subject, body, sender)
+        count += 1
     box.logout()
+    return count

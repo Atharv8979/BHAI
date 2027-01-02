@@ -11,6 +11,7 @@ openpyxl
 python-pptx
 pytesseract
 pillow
+mutagen
 argon2-cffi
 cryptography
 feedparser
@@ -22,4 +23,5 @@ sounddevice
 numpy
 pyttsx3
 pytest
+httpx
 pyinstaller

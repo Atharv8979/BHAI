@@ -28,5 +28,6 @@ Thumbs.db
 *.pem
 
 # Extracted PDF text
-BHAI_Build_Guide_extracted.txt
+*_extracted.txt
+tests/benchmark_results.json
 
