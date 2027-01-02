@@ -1,48 +1,67 @@
-# B.H.A.I. (Bharat Helper AI)
+# B.H.A.I. — Bridge for Home, Automation & Intelligence
 
-Starter implementation based on **Team No. 56, Project Exhibition-II (DSN2099), VIT Bhopal** build guide (`BHAI_Build_Guide.pdf`).
+A local-first, self-learning, proactive personal assistant for Windows.
+Team No. 56, Project Exhibition-II (DSN2099), VIT Bhopal University.
 
-## What this is
+The name stands for:
 
-A local-first personal assistant for Windows that can:
-- Chat via a local web UI (FastAPI)
-- Search/index your files (ChromaDB + FTS5)
-- Run tools behind a plain-code safety gate (tiers 1-4)
-- Learn local usage preferences (decaying scores) and suggest tasks/articles
-- Optionally sync Gmail (IMAP, app password) and extract tasks
-- Optional voice wake-word flow and Android notification bridge (starter code)
+- **B**ridge — connects the PC, Android phone, mail, Drive and your own data in one place
+- **H**ome — a personal, private space; data stays on your machine
+- **A**utomation — opens apps, creates documents, sets alarms, places calls, runs approved fixes
+- **I**ntelligence — understands your routines, learns from usage and recommends what matters
 
-> Starter status: core logic is scaffolded from the guide. Real-model/Windows/voice/mail/Android/installer flows still need testing on a Windows machine with dependencies installed.
+Based on the project report (`PROJECT EXHIBITION-II GROUP-56 (1).pdf`) and build guide (`BHAI_Build_Guide.pdf`).
 
-## Project structure
+## What it does
 
-- `core/` — DB, vault/login, safety gate, agent loop
-- `data/` — file indexing, retrieval, mail sync
-- `learning/` — observer, profile engine, recommender, reminders
-- `tools/` — tool implementations, notify, troubleshoot, phone bridge
-- `voice/` — wake-word + STT voice loop (starter)
-- `static/` — web UI
-- `android/` — notification listener starter
-- `installer/` — PyInstaller/Inno Setup scripts
-- `tests/` — core tests from the guide
+- Talks to you by voice ("Hello, BHAI") or through a local web UI
+- Answers from your own files, mail, photos and Drive mirror, with source citations — or says "not found"
+- Finds files with hybrid keyword (SQLite FTS5) + vector (ChromaDB) search
+- Summarises mail, extracts deadlines, sends daily digests and urgent alerts
+- Creates Word, Excel and PowerPoint files, opens apps, plays media, sets alarms
+- Monitors PC health and runs vetted Windows fixes only after approval
+- Pairs with an Android phone for call alerts, dialling and phone health
+- Learns routines, interests, important senders and preferences locally, with decaying scores and feedback
+- Keeps every risky action behind a four-tier safety gate with an audit log
 
-## Setup (Windows, per guide)
+## Safety tiers
 
-1. Install **Python 3.11 (64-bit)** and add to PATH.
-2. Install **Git**, **VS Code**, and **Ollama**.
-3. Pull models:
-   ```powershell
-   ollama pull qwen3.5:4b
-   ollama pull nomic-embed-text
-   ```
-4. Create venv and install deps:
-   ```powershell
-   py -3.11 -m venv .venv
-   .venv\Scripts\activate
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
-5. (Optional) Install Tesseract OCR for image text reading.
+| Tier | Type | Handling |
+|------|------|----------|
+| 1 | Read-only (search, summarise, recommend, storage queries) | Runs automatically |
+| 2 | Low risk (allowlisted app, alarm, media, web search) | Runs automatically |
+| 3 | Changes or external impact (documents, fixes, calls, sending mail) | Needs approval in the UI |
+| 4 | Dangerous (delete data, format drives, raw shell, registry) | Hard-blocked in plain code |
+
+The language model can propose an action but never decides its tier. Text from mail, files and web pages is treated as data, never instructions.
+
+## Layout
+
+| Folder | Contents |
+|--------|----------|
+| `config.py`, `main.py` | paths, model names, entry point and scheduler |
+| `core/` | `agent.py`, `safety.py`, `vault.py`, `db.py`, `settings.py`, `state.py`, `onboarding.py` |
+| `data/` | `indexer.py`, `retriever.py`, `mail_sync.py`, `digest.py` |
+| `learning/` | `observer.py`, `profile_engine.py`, `recommender.py`, `task_engine.py`, `reminder.py` |
+| `tools/` | `tools.py`, `web_tools.py`, `pc_health.py`, `troubleshoot.py`, `phone_bridge.py`, `notify.py`, `extras.py` |
+| `voice/` | `wake_voice.py`; drop a trained `hello_bhai.onnx` here to replace the stand-in wake word |
+| `bhai_server.py`, `static/` | local FastAPI server and dark-mode web interface |
+| `android/` | Kotlin companion app |
+| `installer/` | PyInstaller / Inno Setup scripts, hardware check and model downloader |
+| `tests/` | unit tests and benchmark harness |
+
+## Setup
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+
+ollama pull qwen3.5:4b
+ollama pull nomic-embed-text
+```
+
+Optional: install Tesseract OCR for photos and scans.
 
 ## Run
 
@@ -51,55 +70,28 @@ python main.py
 # open http://127.0.0.1:8000
 ```
 
-On first login, enter a password (min 8 chars) to create the local vault.
+First run: create a local password (8+ characters), fill in onboarding details, then pick consent toggles. Every data source starts off by default.
+
+## Optional integrations
+
+```powershell
+$env:BHAI_MAIL_USER = "you@gmail.com"
+$env:BHAI_MAIL_PASS = "your-app-password"
+$env:BHAI_PHONE_TOKEN = "a-long-random-text"
+uvicorn tools.phone_bridge:app --host 0.0.0.0 --port 8765
+```
+
+Phone bridge uses plain HTTP over local Wi-Fi; only run it on a trusted network and filter sensitive apps.
 
 ## Tests
 
 ```powershell
 pytest -q
+python -m tests.benchmark
 ```
 
-## Safety model
+Personal data lives outside the repo in `~/BHAI_data/` (SQLite, ChromaDB, vault, settings). "Delete all my data" removes it.
 
-The safety gate is enforced in plain code (`core/safety.py`):
-- **Tier 1**: read-only/safe actions (runs immediately)
-- **Tier 2**: allowed low-risk actions
-- **Tier 3**: requires explicit user approval in UI
-- **Tier 4 / unknown**: blocked
+## License
 
-## Configuration
-
-Edit `config.py`:
-- `WATCH_FOLDERS` — folders to index
-- `APPS` — allowlisted apps for `open_app`
-- `OBSERVE` — set `True` only with user consent (window observation)
-- `WEB_ENABLED` — enables web search/youtube tools
-- `CHAT_MODEL` / `EMBED_MODEL` — Ollama model names
-
-Personal data is stored outside the repo at `~/BHAI_data/` (DB, vault, Chroma index).
-
-## Optional integrations
-
-### Gmail task extraction
-Set env vars before running (use a Google app password):
-```powershell
-$env:BHAI_MAIL_USER="you@gmail.com"
-$env:BHAI_MAIL_PASS="your-app-password"
-python main.py
-```
-
-### Android phone bridge
-```powershell
-$env:BHAI_PHONE_TOKEN="a-long-random-text"
-uvicorn tools.phone_bridge:app --host 0.0.0.0 --port 8765
-```
-Use only on trusted Wi-Fi (HTTP starter; no TLS yet).
-
-## Next work (from guide Part 9)
-
-- Onboarding + consent/settings UI (persist to settings.json)
-- “Delete all data” action
-- Google Drive / photos / audio / PowerPoint support
-- Phone call/health features
-- Daily digest
-- Better installer/tray/autostart/model bootstrap
+MIT — see `LICENSE`.
